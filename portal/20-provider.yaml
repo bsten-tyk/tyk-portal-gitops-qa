@@ -1,0 +1,15 @@
+# Operator-managed provider, next to the handmade "Handmade Dashboard" provider (tag handmade).
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalProvider
+metadata:
+  name: gitops-dashboard
+spec:
+  contextRef:
+    name: portal
+  dashboardURL: http://dashboard-svc-tyk-stack-tyk-dashboard.tyk.svc:3000
+  orgID: "6b101a568276f70001f3c40b"
+  dashboardKeySecretRef:
+    name: dashboard-key
+    key: key
+  policiesTags:
+    - gitops

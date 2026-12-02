@@ -1,0 +1,35 @@
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalCatalogue
+metadata:
+  name: public
+spec:
+  contextRef:
+    name: portal
+  displayName: Public APIs
+  slug: public-apis
+  visibility: Public
+  productRefs:
+    - name: orders
+  planRefs:
+    - name: gold
+---
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalCatalogue
+metadata:
+  name: partners
+spec:
+  contextRef:
+    name: portal
+  displayName: Partners
+  slug: partners
+  visibility: Private
+  productRefs:
+    - name: orders
+  planRefs:
+    - name: gold
+  audience:
+    organisationRefs:
+      - name: acme
+      - name: takeover-org
+    teamRefs:
+      - name: acme-blue

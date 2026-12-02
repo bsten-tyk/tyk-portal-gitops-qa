@@ -1,0 +1,19 @@
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalTeam
+metadata:
+  name: acme-blue
+spec:
+  organisationRef:
+    name: acme
+  displayName: Blue team
+---
+# A team the operator manages inside the handmade organisation "Handmade Org".
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalTeam
+metadata:
+  name: handmade-org-gitops-team
+spec:
+  contextRef:
+    name: portal
+  organisationID: "3Mv4XVS5lmi9ECc5RUlr7FSpZNM"
+  displayName: GitOps team

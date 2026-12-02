@@ -1,0 +1,22 @@
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalPlan
+metadata:
+  name: gold
+spec:
+  contextRef:
+    name: portal
+  providerRef:
+    name: gitops-dashboard
+  displayName: Gold
+  description: GitOps plan
+  autoApproveAccessRequests: true
+  rateLimit:
+    rate: 100
+    per: 60
+  quota:
+    max: 10000
+    renewalRate: 3600
+  accessRequestQuota:
+    unlimited: true
+  productRefs:
+    - name: orders

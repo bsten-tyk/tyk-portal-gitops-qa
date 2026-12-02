@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-oas
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  oas.json: |-
+    {
+      "openapi": "3.0.3",
+      "info": {"title": "Orders", "version": "1.0.0"},
+      "paths": {},
+      "components": {
+        "securitySchemes": {
+          "authToken": {"type": "apiKey", "in": "header", "name": "Authorization"}
+        }
+      },
+      "security": [{"authToken": []}],
+      "x-tyk-api-gateway": {
+        "info": {"name": "Orders", "state": {"active": true}},
+        "upstream": {"url": "http://httpbin.org"},
+        "server": {
+          "listenPath": {"value": "/orders/", "strip": true},
+          "authentication": {
+            "enabled": true,
+            "securitySchemes": {"authToken": {"enabled": true}}
+          }
+        }
+      }
+    }
+---
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykOasApiDefinition
+metadata:
+  name: orders
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  contextRef:
+    name: portal
+  tykOAS:
+    configmapRef:
+      name: orders-oas
+      keyName: oas.json

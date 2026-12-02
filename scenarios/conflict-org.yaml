@@ -1,0 +1,10 @@
+# "Conflict Corp" was created by hand at another custom id. Expect Ready=False with the
+# Portal's 422 "already registered", and the handmade organisation left alone.
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalOrganisation
+metadata:
+  name: conflict
+spec:
+  contextRef:
+    name: portal
+  displayName: Conflict Corp

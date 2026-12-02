@@ -1,0 +1,19 @@
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalOrganisation
+metadata:
+  name: acme
+spec:
+  contextRef:
+    name: portal
+  displayName: Acme Corp
+---
+# A handmade organisation already sits at this CR's custom id, named
+# "Takeover Org (handmade name)". The operator takes it over and renames it.
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalOrganisation
+metadata:
+  name: takeover-org
+spec:
+  contextRef:
+    name: portal
+  displayName: Takeover Org
