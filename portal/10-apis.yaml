@@ -36,9 +36,12 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
+  # unlike the Portal kinds, this kind reads a contextRef without namespace as "default"
   contextRef:
     name: portal
+    namespace: portal-qa
   tykOAS:
     configmapRef:
       name: orders-oas
+      namespace: portal-qa
       keyName: oas.json
