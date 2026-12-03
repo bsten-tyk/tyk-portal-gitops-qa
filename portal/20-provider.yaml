@@ -7,7 +7,7 @@ spec:
   contextRef:
     name: portal
   dashboardURL: http://dashboard-svc-tyk-stack-tyk-dashboard.tyk.svc:3000
-  orgID: "6b101a568276f70001f3c40b"
+  orgID: "6b113b86ea0473000194cb68"
   dashboardKeySecretRef:
     name: dashboard-key
     key: key

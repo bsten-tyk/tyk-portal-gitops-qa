@@ -26,6 +26,6 @@ spec:
   providerID: 1
   isDocumentationOnly: false
   apiIDs:
-    - "88ec3fedaa054c725979504b448a2b73"
+    - "4579a4fa36f04f1b7192d37c2dcc15ea"
   displayName: httpbin (GitOps product, handmade provider)
   description: Operator-managed product on a provider created by hand.
