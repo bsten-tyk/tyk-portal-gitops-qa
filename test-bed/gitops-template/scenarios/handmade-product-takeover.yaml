@@ -1,0 +1,14 @@
+# Not a takeover: the handmade "Handmade Product" has a Portal-generated custom id, so this CR
+# creates a second product. Use it to check the operator never matches by name.
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalProduct
+metadata:
+  name: handmade-product-by-name
+spec:
+  contextRef:
+    name: portal
+  providerID: __HANDMADE_PROVIDER_ID__
+  isDocumentationOnly: false
+  apiIDs:
+    - "__HANDMADE_API_ID__"
+  displayName: Handmade Product

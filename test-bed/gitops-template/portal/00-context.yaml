@@ -1,0 +1,16 @@
+# The connection every CR here uses. Its credentials (TYK_AUTH, TYK_ORG, TYK_PORTAL_AUTH) are
+# in Secret portal-conn, created outside git.
+apiVersion: tyk.tyk.io/v1alpha1
+kind: OperatorContext
+metadata:
+  name: portal
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  secretRef:
+    namespace: __NS__
+    name: portal-conn
+  env:
+    mode: pro
+    url: __DASH_URL__
+    portal_url: __PORTAL_URL__

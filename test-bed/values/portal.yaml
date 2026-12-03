@@ -1,0 +1,20 @@
+# The Portal as its own release, bootstrapped by up.sh so the admin token can be kept.
+# The licence comes on stdin; the image is set by up.sh.
+global:
+  components:
+    bootstrap: false
+database:
+  dialect: postgres
+  connectionString: "host=postgres.tyk.svc port=5432 dbname=portal user=postgres password=postgres sslmode=disable"
+storage:
+  type: db
+  persistence:
+    size: 1Gi
+image:
+  pullPolicy: IfNotPresent
+extraEnvs:
+  # the operator manages Portal objects only when this is on (decision 0020)
+  - name: TYK_PORTAL_ENABLEIDPREGISTRY
+    value: "true"
+  - name: PORTAL_LOG_LEVEL
+    value: debug

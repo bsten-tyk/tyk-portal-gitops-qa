@@ -1,0 +1,37 @@
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  enabled: false
+configs:
+  params:
+    server.insecure: true
+  cm:
+    timeout.reconciliation: 60s
+    # show CR status in the UI: healthy once Ready is True
+    resource.customizations.health.tyk.tyk.io_TykPortalProvider: &health |
+      hs = {status = "Progressing", message = "waiting for Ready"}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Ready" then
+            if c.status == "True" then
+              hs.status = "Healthy"
+            elseif c.status == "False" then
+              hs.status = "Degraded"
+            end
+            hs.message = (c.reason or "") .. ": " .. (c.message or "")
+          end
+        end
+      end
+      return hs
+    resource.customizations.health.tyk.tyk.io_TykPortalOrganisation: *health
+    resource.customizations.health.tyk.tyk.io_TykPortalTeam: *health
+    resource.customizations.health.tyk.tyk.io_TykPortalProduct: *health
+    resource.customizations.health.tyk.tyk.io_TykPortalPlan: *health
+    resource.customizations.health.tyk.tyk.io_TykPortalCatalogue: *health
+    resource.customizations.health.tyk.tyk.io_TykPortalOAuthProvider: *health
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30081

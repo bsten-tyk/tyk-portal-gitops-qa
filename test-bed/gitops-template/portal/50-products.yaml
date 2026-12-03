@@ -1,0 +1,31 @@
+# Product on the operator's provider, for an operator-managed API.
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalProduct
+metadata:
+  name: orders
+spec:
+  contextRef:
+    name: portal
+  providerRef:
+    name: gitops-dashboard
+  isDocumentationOnly: false
+  apiRefs:
+    - kind: TykOasApiDefinition
+      name: orders
+  displayName: Orders
+  description: Order management API, managed through GitOps.
+---
+# Product on the handmade provider, for a handmade Dashboard API.
+apiVersion: tyk.tyk.io/v1alpha1
+kind: TykPortalProduct
+metadata:
+  name: httpbin-on-handmade-provider
+spec:
+  contextRef:
+    name: portal
+  providerID: __HANDMADE_PROVIDER_ID__
+  isDocumentationOnly: false
+  apiIDs:
+    - "__HANDMADE_API_ID__"
+  displayName: httpbin (GitOps product, handmade provider)
+  description: Operator-managed product on a provider created by hand.

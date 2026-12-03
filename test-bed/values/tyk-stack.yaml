@@ -1,0 +1,33 @@
+# Dashboard and Gateway 5.14 or later: the Portal runs with its Client IdP Registry on.
+# The licence and admin password are passed on stdin by up.sh, not stored here.
+global:
+  components:
+    bootstrap: true
+    pump: false
+    devPortal: false
+    operator: false
+  redis:
+    addrs:
+      - redis.tyk.svc:6379
+  storageType: postgres
+  postgres:
+    host: postgres.tyk.svc
+    port: 5432
+    user: postgres
+    password: postgres
+    database: tyk_analytics
+    sslmode: disable
+  adminUser:
+    email: admin@example.com
+tyk-bootstrap:
+  bootstrap:
+    devPortal: false
+    operatorSecret: tyk-operator-conf
+tyk-dashboard:
+  dashboard:
+    image:
+      tag: v5.14.0
+tyk-gateway:
+  gateway:
+    image:
+      tag: v5.14.0
