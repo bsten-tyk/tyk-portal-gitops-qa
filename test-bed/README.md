@@ -1,65 +1,133 @@
 # Portal CRDs through GitOps: test bed
 
-Tyk Operator (`feat/TT-18389/add-portal-crds`) against Portal master, on kind, with Argo CD
-syncing Portal CRs from https://github.com/bsten-tyk/tyk-portal-gitops-qa.
+Stands up a local kind cluster to test Tyk Operator's Developer Portal CRDs (providers,
+organisations, teams, products, plans, catalogues) managed through Argo CD:
 
-## Run
+- Tyk Dashboard and Gateway (v5.14.0 by default), on Postgres
+- Developer Portal built from source (`master` by default), Client IdP Registry on
+- Tyk Operator built from source (`feat/TT-18389/add-portal-crds` by default)
+- Argo CD, syncing Portal CRs from a GitHub repo of your own
+- Portal content created by hand, without the operator, to test the operator next to existing data
+
+## Prerequisites
+
+- Docker, kind, kubectl, Helm 4, Go 1.26 or later, jq, python3, openssl, zip
+- `gh`, logged in. The GitOps repo is created under that account as a public repo.
+- Read access to the private repos `TykTechnologies/tyk-operator-internal` and
+  `TykTechnologies/portal`, and to the Portal's private Go modules (git over HTTPS or SSH, as
+  `go mod download` uses it)
+- A Tyk Dashboard licence. The Portal and the operator use the same key.
+- Free host ports 13000, 13001, 18080, 18081, 15432
+
+## Quick start
 
 ```
-./up.sh                 # all steps: cluster images infra stack portal operator seed gitops argo
-./up.sh images operator # rebuild after new commits on the branch, then roll the operator
-./up.sh images portal   # same for Portal master
-./status.sh             # endpoints, Argo app, CR Ready conditions, Portal objects
-./down.sh               # delete the cluster and .state (repo and images stay)
+git clone https://github.com/bsten-tyk/tyk-portal-gitops-qa.git
+git clone git@github.com:TykTechnologies/tyk-operator-internal.git
+git clone git@github.com:TykTechnologies/portal.git
+
+export TYK_DB_LICENSEKEY=...                     # Dashboard licence
+export OPERATOR_REPO=$PWD/tyk-operator-internal
+export PORTAL_REPO=$PWD/portal
+
+./tyk-portal-gitops-qa/test-bed/up.sh            # the first run builds both images, so it takes a while
+./tyk-portal-gitops-qa/test-bed/status.sh
 ```
 
-Licence: `TYK_DB_LICENSEKEY` from the environment or `../kyt/.env`; the Portal and the operator
-use the same key. Override with `PORTAL_LICENSEKEY` or `TYK_OPERATOR_LICENSEKEY`.
-Refs: `OPERATOR_REF` (default `origin/feat/TT-18389/add-portal-crds`), `PORTAL_REF`
-(default `origin/master`), `TYK_VERSION` (default `v5.14.0`).
+`up.sh` creates `<your gh user>/tyk-portal-gitops-qa` on GitHub with Portal CRs rendered for
+your cluster, and points Argo CD at it. You cannot use the repo this README is in: the CRs
+in it carry IDs from another cluster, and you cannot push to it.
 
-## What runs
+The scripts keep their state next to themselves: `.state/` (passwords, the Portal token, IDs
+of the hand-made content; mode 700) and `.work/` (source exports, the operator worktree and
+the clone of your GitOps repo). Both are ignored by git.
 
-| Piece | Where | Notes |
+## Settings
+
+All optional, as environment variables.
+
+| Variable | Default | |
 |---|---|---|
-| Dashboard, Gateway v5.14.0 | ns `tyk`, chart `tyk-stack` 5.5.0 | Postgres storage, pump off |
-| Portal | ns `tyk`, chart `tyk-dev-portal` 5.5.0 | image built from master, Postgres db `portal`, `TYK_PORTAL_ENABLEIDPREGISTRY=true` |
-| Operator | ns `tyk-operator-system`, branch `helm/` | image built from the branch head |
-| Argo CD | ns `argocd` | app `portal-qa` syncs `portal/` into ns `portal-qa`, prune and selfHeal on, health from `Ready` |
-| Postgres, Redis | ns `tyk` | test data only |
+| `TYK_DB_LICENSEKEY` | read from `../kyt/.env` if present | Dashboard licence |
+| `PORTAL_LICENSEKEY`, `TYK_OPERATOR_LICENSEKEY` | `TYK_DB_LICENSEKEY` | |
+| `OPERATOR_REPO` | `../tyk-operator-internal` | local clone; the scripts fetch `OPERATOR_REF` into it |
+| `OPERATOR_REF` | `origin/feat/TT-18389/add-portal-crds` | |
+| `PORTAL_REPO` | `../portal` | local clone |
+| `PORTAL_REF` | `origin/master` | |
+| `TYK_VERSION` | `v5.14.0` | Dashboard and Gateway; the IdP registry needs 5.14 or later |
+| `GH_OWNER` | the logged-in `gh` user | owner of the GitOps repo |
+| `GITOPS_REPO` | `tyk-portal-gitops-qa` | |
+| `CLUSTER` | `portal-gitops-qa` | kind cluster name |
 
-Host ports: Dashboard 13000, Portal 13001, Gateway 18080, Argo CD 18081, Postgres 15432.
-Passwords and the Portal token are in `.state/` (mode 700). `.work/` holds the operator worktree,
-the Portal source export and the GitOps clone (`.work/gitops`).
+`../` is the folder that holds `test-bed/`.
 
-## Handmade content (seed.sh)
+## Commands
 
-Created through the admin APIs, without the operator. IDs in `.state/seed.env`.
+```
+./up.sh                    # every step: cluster images infra stack portal operator seed gitops argo
+./up.sh images operator    # rebuild the operator after new commits, then roll it (also rebuilds the Portal if its ref moved)
+./up.sh images portal      # same for the Portal
+./status.sh                # endpoints, Argo CD app, CR Ready conditions, Portal objects
+./gitops.sh --render       # re-render the template over your GitOps repo and push
+./down.sh                  # delete the cluster and .state; the GitHub repo and images stay
+```
 
-| Object | Why |
+Each step can be rerun.
+
+## Endpoints
+
+| | URL | Login |
+|---|---|---|
+| Dashboard | http://localhost:13000 | `admin@example.com`, `.state/dashboard-admin-password` |
+| Portal | http://localhost:13001 (admin UI `/admin`) | `admin@example.com`, `.state/portal-admin-password` |
+| Gateway | http://localhost:18080 | |
+| Argo CD | http://localhost:18081 | `admin`, `.state/argocd-admin-password` |
+| Postgres | localhost:15432 | `postgres`/`postgres`, databases `tyk_analytics` and `portal` |
+
+## How the GitOps flow works
+
+Argo CD application `portal-qa` syncs the `portal/` folder of your GitOps repo into namespace
+`portal-qa`, with prune and self-heal on. Its health comes from each CR's `Ready` condition.
+Folders other than `portal/` are not synced.
+
+Edit the clone in `.work/gitops`, commit and push. Argo CD checks the repo about once a
+minute; to sync at once:
+
+```
+kubectl --context kind-portal-gitops-qa -n argocd annotate application portal-qa argocd.argoproj.io/refresh=hard --overwrite
+```
+
+Credentials are not in git. The scripts create Secret `portal-conn` (for OperatorContext
+`portal`) and Secret `dashboard-key` (for the provider) in the namespace.
+
+## Hand-made content
+
+`seed.sh` creates these through the Dashboard and Portal admin APIs, before Argo CD runs. IDs
+are written to `.state/seed.env`.
+
+| Object | Used to test |
 |---|---|
-| Dashboard API `handmade-httpbin`, policies "Handmade Product" and "Handmade Plan" (tag `handmade`) | imported by the handmade provider's sync |
-| Provider "Handmade Dashboard" (id 1) | product `httpbin-on-handmade-provider` uses it through `providerID` |
-| Organisation "Handmade Org", team "Handmade Team", developer `dev@handmade.example` | team `handmade-org-gitops-team` joins it through `organisationID` |
-| Catalogue "Handmade Catalogue" (CID `handmade-catalogue`) | must keep its links while the operator writes its own catalogues |
-| Organisation at `EncodeNS(portal-qa/takeover-org)`, "Takeover Org (handmade name)" | CR `takeover-org` takes it over and renames it |
+| Dashboard API `handmade-httpbin`; policies "Handmade Product" and "Handmade Plan" tagged `handmade` | imported by the hand-made provider's sync |
+| Provider "Handmade Dashboard" | product `httpbin-on-handmade-provider` uses it through `providerID` |
+| Organisation "Handmade Org" with team "Handmade Team" and developer `dev@handmade.example` | team `handmade-org-gitops-team` joins it through `organisationID` |
+| Catalogue "Handmade Catalogue" (custom ID `handmade-catalogue`) | must keep its links while the operator writes its own catalogues |
+| Organisation at the custom ID of CR `takeover-org` | the operator takes it over and renames it |
 | Organisation "Conflict Corp" | `scenarios/conflict-org.yaml` must fail with 422 "already registered" |
 
-## Manual test ideas
+## Test ideas
 
-Drive every change through the clone: edit, `git commit`, `git push`. Argo polls every 60s, or
-run `kubectl -n argocd annotate application portal-qa argocd.argoproj.io/refresh=hard --overwrite`.
+- Change `displayName`, plan limits or a catalogue's audience; check the Portal, and that nothing else changed.
+- Change an immutable field (`policiesTags`, `isDocumentationOnly`, `providerRef`): the Argo CD sync must fail with the validation message.
+- Delete a file: Argo CD prunes the CR, and the operator deletes the Portal record.
+- Edit a managed object in the Portal UI: the operator puts it back at the next resync.
+- Edit a CR with kubectl: Argo CD self-heal puts it back.
+- Move a file from `scenarios/` into `portal/` and push.
+- After each step, check the hand-made objects are untouched (`./status.sh`).
+- Set `TYK_PORTAL_ENABLEIDPREGISTRY` to `false` in `values/portal.yaml` and run `./up.sh portal`: every Portal CR should go `Ready=False` with reason `IdPRegistryDisabled`.
 
-- Edit `displayName`, plan limits or catalogue audience; check the Portal and that nothing else changes.
-- Change an immutable field (`policiesTags`, `isDocumentationOnly`, `providerRef`): Argo sync must fail with the CEL message.
-- Delete a file: prune removes the CR, the finalizer deletes the Portal record. Order across kinds (catalogue before team before organisation).
-- Edit a managed object in the Portal UI: the operator puts it back at the next resync (`portal.resyncInterval`).
-- Edit a CR with kubectl: Argo selfHeal puts it back.
-- Move `scenarios/*.yaml` into `portal/`: the conflict case and the no-match-by-name case.
-- Check the handmade objects after each step: `./status.sh`, and `GET /portal-api/v2/catalogues/handmade-catalogue`.
-- Turn off the IdP registry (`TYK_PORTAL_ENABLEIDPREGISTRY=false` in `values/portal.yaml`, `./up.sh portal`): every Portal CR goes `Ready=False IdPRegistryDisabled`.
+## Known issues
 
-## Known
-
-- `TykOasApiDefinition` resolves a `contextRef` without namespace to `default`, unlike the Portal
-  kinds (own namespace). The repo sets the namespace on it.
+- `ApiDefinition` and `TykOasApiDefinition` read a `contextRef` without namespace as
+  `default`, while the Portal kinds use their own namespace. The template sets the namespace
+  on them.
+- `seed.sh` does not report every failed Portal call; check `./status.sh` after it runs.

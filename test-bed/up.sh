@@ -31,6 +31,7 @@ host_arch() {
 }
 
 build_operator() {
+  need_repo "$OPERATOR_REPO" "tyk-operator-internal" OPERATOR_REPO
   log "operator image from $OPERATOR_REF"
   git -C "$OPERATOR_REPO" fetch -q origin "${OPERATOR_REF#origin/}"
   local sha tag src="$WORK/operator"
@@ -51,6 +52,7 @@ build_operator() {
 }
 
 build_portal() {
+  need_repo "$PORTAL_REPO" "portal" PORTAL_REPO
   log "Portal image from $PORTAL_REF"
   git -C "$PORTAL_REPO" fetch -q origin "${PORTAL_REF#origin/}"
   local sha tag src

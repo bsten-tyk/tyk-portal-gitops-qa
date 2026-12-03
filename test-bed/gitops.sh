@@ -36,6 +36,11 @@ if [[ ! -d "$clone/.git" ]]; then
   mkdir -p "$clone"
   git -C "$clone" init -q -b "$GITOPS_BRANCH"
   git -C "$clone" remote add origin "https://github.com/$repo.git"
+  # plain `git push` in the clone uses gh's active account, not the global git credential
+  git -C "$clone" config credential.helper ''
+  git -C "$clone" config --add credential.helper '!gh auth git-credential'
+  git -C "$clone" config user.name "$GH_OWNER"
+  git -C "$clone" config user.email "$GH_OWNER@users.noreply.github.com"
   gitc fetch -q origin 2>/dev/null || true
   if git -C "$clone" rev-parse -q --verify "origin/$GITOPS_BRANCH" >/dev/null; then
     git -C "$clone" checkout -q -B "$GITOPS_BRANCH" "origin/$GITOPS_BRANCH"

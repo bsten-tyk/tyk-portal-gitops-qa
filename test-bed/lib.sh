@@ -17,7 +17,9 @@ TYK_STACK_CHART_VERSION="${TYK_STACK_CHART_VERSION:-5.5.0}"
 PORTAL_CHART_VERSION="${PORTAL_CHART_VERSION:-5.5.0}"
 GO_IMAGE="${GO_IMAGE:-golang:1.26-trixie}"
 
-GH_OWNER="${GH_OWNER:-bsten-tyk}"
+# owner of the GitOps repo; defaults to the gh account that is logged in
+GH_OWNER="${GH_OWNER:-$(cd / && gh api user --jq .login 2>/dev/null || true)}"
+[[ -n "$GH_OWNER" ]] || { echo "error: set GH_OWNER or log in with gh" >&2; exit 1; }
 GITOPS_REPO="${GITOPS_REPO:-tyk-portal-gitops-qa}"
 GITOPS_BRANCH="${GITOPS_BRANCH:-main}"
 
@@ -100,6 +102,10 @@ dash_api() { # method path [json body]
   else
     curl -sS -m 60 -X "$method" -K - "$DASH_URL$path"
   fi
+}
+
+need_repo() { # dir, what
+  [[ -d "$1/.git" || -f "$1/.git" ]] || die "$2 not found at $1; clone it there or set ${3}"
 }
 
 encode_ns() { printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '=\n'; }
