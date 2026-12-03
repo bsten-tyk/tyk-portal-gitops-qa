@@ -131,6 +131,25 @@ step_stack() {
   echo "Dashboard ready at $DASH_URL"
 }
 
+# the Portal's admin api token: HS256 JWT {UserID: users.api_token, Provider: "none"} signed with
+# configuration_tables.jwt_signing_key (model/user/user.go GetJWT). Values go through stdin only.
+portal_token_from_db() {
+  k -n "$NS_TYK" exec postgres-0 -- psql -U postgres -d portal -At -F ' ' -c \
+    "select u.api_token, c.jwt_signing_key from users u, configuration_tables c where u.email = 'admin@example.com' limit 1" |
+    python3 -c '
+import base64, hashlib, hmac, json, sys
+parts = sys.stdin.read().split()
+if len(parts) != 2:
+    sys.exit(0)
+api_token, key = parts
+b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+head = b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
+body = b64(json.dumps({"Provider": "none", "UserID": api_token}, separators=(",", ":")).encode())
+sig = b64(hmac.new(key.encode(), (head + "." + body).encode(), hashlib.sha256).digest())
+print(head + "." + body + "." + sig)
+'
+}
+
 step_portal() {
   load_licence
   local image
@@ -154,12 +173,22 @@ step_portal() {
 
   if [[ -z "$(state_get portal-token || true)" ]]; then
     local pass token
-    pass="$(openssl rand -hex 12)"
-    state_put portal-admin-password "$pass"
+    pass="$(state_get portal-admin-password || true)"
+    if [[ -z "$pass" ]]; then
+      pass="$(openssl rand -hex 12)"
+      state_put portal-admin-password "$pass"
+    fi
     token="$(printf '{"username":"admin@example.com","password":"%s","first_name":"Portal","last_name":"Admin"}' "$pass" |
       curl -sS -m 60 -X POST "$PORTAL_URL/portal-api/bootstrap" -H 'Content-Type: application/json' --data-binary @- |
       jq -r '.data.api_token // .api_token // empty')"
-    [[ -n "$token" ]] || die "Portal bootstrap returned no api_token (already bootstrapped? reset with ./down.sh)"
+    if [[ -z "$token" ]]; then
+      # the Portal can close the bootstrap server before the reply is sent, after creating
+      # the admin; rebuild the admin's token from the database in that case
+      echo "bootstrap reply lost; reading the admin token from the Portal database"
+      sleep 5
+      token="$(portal_token_from_db)"
+    fi
+    [[ -n "$token" ]] || die "no Portal admin token (bootstrap failed; reset with ./down.sh)"
     state_put portal-token "$token"
   fi
   local flag

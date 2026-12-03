@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Creates the GitOps repo on GitHub (public, under $GH_OWNER) and the Secrets the CRs in it need.
 #
-#   ./gitops.sh            create the repo if missing; push the rendered template only when the
-#                          repo has no portal/ folder yet, so your commits are never overwritten
-#   ./gitops.sh --render   render the template over the clone, commit and push (overwrites portal/
-#                          and scenarios/)
+#   ./gitops.sh            create the repo if missing; render the template and push when this
+#                          cluster's IDs (.state/seed.env) differ from the last render, e.g. after
+#                          ./down.sh and ./up.sh
+#   ./gitops.sh --render   render and push now
+#
+# Rendering overwrites only the files that come from gitops-template/. Files you added to the
+# repo (an extra CR in portal/) are kept.
 set -euo pipefail
 set +x
 source "$(dirname "$0")/lib.sh"
@@ -48,22 +51,24 @@ if [[ ! -d "$clone/.git" ]]; then
 fi
 gitc pull -q --ff-only origin "$GITOPS_BRANCH" 2>/dev/null || true
 
-if [[ "${1:-}" == "--render" || ! -d "$clone/portal" ]]; then
-  rm -rf "$clone/portal" "$clone/scenarios"
-  cp -R "$QA_DIR/gitops-template/." "$clone/"
-  find "$clone" -name '*.yaml' -o -name '*.md' | grep -v '/.git/' | while read -r f; do
-    sed -i '' \
+seed_sum="$(shasum "$STATE/seed.env" | cut -d' ' -f1)"
+if [[ "${1:-}" == "--render" || "$(state_get gitops-rendered || true)" != "$seed_sum" ]]; then
+  (cd "$QA_DIR/gitops-template" && find . -type f) | while read -r rel; do
+    f="$clone/${rel#./}"
+    mkdir -p "$(dirname "$f")"
+    sed \
       -e "s|__NS__|$NS_CR|g" -e "s|__DASH_URL__|$DASH_INCLUSTER|g" -e "s|__PORTAL_URL__|$PORTAL_INCLUSTER|g" \
       -e "s|__DASH_ORG__|$DASH_ORG|g" -e "s|__HANDMADE_ORG_CID__|$HANDMADE_ORG_CID|g" \
-      -e "s|__HANDMADE_PROVIDER_ID__|$HANDMADE_PROVIDER_ID|g" -e "s|__HANDMADE_API_ID__|$HANDMADE_API_ID|g" "$f"
+      -e "s|__HANDMADE_PROVIDER_ID__|$HANDMADE_PROVIDER_ID|g" -e "s|__HANDMADE_API_ID__|$HANDMADE_API_ID|g" "$QA_DIR/gitops-template/$rel" >"$f"
   done
   git -C "$clone" add -A
   if ! git -C "$clone" diff --cached --quiet; then
-    git -C "$clone" -c user.name=bsten-tyk -c user.email=bsten-tyk@users.noreply.github.com commit -q -m "Render Portal CRs for the test bed"
+    git -C "$clone" commit -q -m "Render Portal CRs for cluster $CLUSTER"
     gitc push -q -u origin "$GITOPS_BRANCH"
     echo "pushed to https://github.com/$repo"
   fi
+  state_put gitops-rendered "$seed_sum"
 else
-  echo "repo already has portal/; left as is (./gitops.sh --render to overwrite)"
+  echo "repo already rendered for this cluster; left as is (./gitops.sh --render to render again)"
 fi
 echo "clone: $clone"

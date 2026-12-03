@@ -8,7 +8,7 @@ CLUSTER="${CLUSTER:-portal-gitops-qa}"
 KCTX="kind-$CLUSTER"
 
 OPERATOR_REPO="${OPERATOR_REPO:-$W1/tyk-operator-internal}"
-OPERATOR_REF="${OPERATOR_REF:-origin/feat/TT-18389/add-portal-crds}"
+OPERATOR_REF="${OPERATOR_REF:-origin/master}"
 PORTAL_REPO="${PORTAL_REPO:-$W1/portal}"
 PORTAL_REF="${PORTAL_REF:-origin/master}"
 

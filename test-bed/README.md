@@ -5,7 +5,7 @@ organisations, teams, products, plans, catalogues) managed through Argo CD:
 
 - Tyk Dashboard and Gateway (v5.14.0 by default), on Postgres
 - Developer Portal built from source (`master` by default), Client IdP Registry on
-- Tyk Operator built from source (`feat/TT-18389/add-portal-crds` by default)
+- Tyk Operator built from source (`master` by default; the Portal CRDs landed there in PR #329)
 - Argo CD, syncing Portal CRs from a GitHub repo of your own
 - Portal content created by hand, without the operator, to test the operator next to existing data
 
@@ -51,7 +51,7 @@ All optional, as environment variables.
 | `TYK_DB_LICENSEKEY` | read from `../kyt/.env` if present | Dashboard licence |
 | `PORTAL_LICENSEKEY`, `TYK_OPERATOR_LICENSEKEY` | `TYK_DB_LICENSEKEY` | |
 | `OPERATOR_REPO` | `../tyk-operator-internal` | local clone; the scripts fetch `OPERATOR_REF` into it |
-| `OPERATOR_REF` | `origin/feat/TT-18389/add-portal-crds` | |
+| `OPERATOR_REF` | `origin/master` | |
 | `PORTAL_REPO` | `../portal` | local clone |
 | `PORTAL_REF` | `origin/master` | |
 | `TYK_VERSION` | `v5.14.0` | Dashboard and Gateway; the IdP registry needs 5.14 or later |
