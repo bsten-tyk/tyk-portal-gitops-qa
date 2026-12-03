@@ -1,0 +1,19 @@
+# Classic API, keyless so you can call it right away:
+#   curl -s localhost:18080/dummy/get
+apiVersion: tyk.tyk.io/v1alpha1
+kind: ApiDefinition
+metadata:
+  name: dummy
+spec:
+  # like TykOasApiDefinition, this kind reads a contextRef without namespace as "default"
+  contextRef:
+    name: portal
+    namespace: portal-qa
+  name: dummy
+  use_keyless: true
+  protocol: http
+  active: true
+  proxy:
+    target_url: http://httpbin.org
+    listen_path: /dummy/
+    strip_listen_path: true
